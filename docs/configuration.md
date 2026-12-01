@@ -24,8 +24,8 @@ mail:
 | `url` | - **required** | base URL, no trailing slash |
 | `api_key_env` | `SHIRASE_JELLYFIN_API_KEY` | name of the variable holding the key |
 | `api_key` | `""` | inline fallback, ignored when the variable resolves |
-| `library_ids` | `[]` | scan only these library ids; empty = all |
-| `anime_genre` | `Anime` | genre filter used when `library_ids` is empty |
+| `library_ids` | `[]` | scan only these library ids; empty = every custom library (no collection type), which is where a curated anime library usually lives |
+| `genre` | `""` | optional single genre filter; empty keeps every series. Jellyfin returns genres in the server's language ("мультфильм" on a Russian server), so a hardcoded "Anime" silently matches nothing |
 | `timeout` | `30s` | per-request timeout |
 
 The key only needs read access. `shirase` calls `/Items`, `/Shows/{id}/Episodes` and `/System/Info`, and nothing else.

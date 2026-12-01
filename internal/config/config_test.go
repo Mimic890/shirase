@@ -52,7 +52,7 @@ func TestLoadAppliesDefaults(t *testing.T) {
 	assert.True(t, cfg.Digest.IncludeAnnouncements)
 	assert.Equal(t, 0.85, cfg.Match.MinConfidence)
 	assert.Equal(t, "info", cfg.Log.Level)
-	assert.Equal(t, "Anime", cfg.Jellyfin.AnimeGenre)
+	assert.Empty(t, cfg.Jellyfin.Genre, "no genre filter by default")
 	assert.Equal(t, 30*time.Second, cfg.Jellyfin.Timeout.Std())
 }
 

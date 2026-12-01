@@ -15,15 +15,18 @@
 ├── cmd/
 │   └── shirase/
 │       ├── main.go               flag parsing, command dispatch
-│       └── app.go                wiring and the three cycle steps
+│       ├── app.go                wiring, logging, commands
+│       ├── sync.go               library scan, resolution, removal
+│       └── mapload.go            id map download and refresh
 ├── internal/
 │   ├── config/                   YAML, defaults, validation, env secrets
 │   ├── jellyfin/                 read-only Jellyfin client
 │   ├── anilist/                  GraphQL client, types, rate limiting
-│   ├── match/                    Jellyfin series → AniList media
-│   ├── tracker/                  chain building and the pure diff
+│   ├── titlemap/                 the published id map: fetch, parse, index
+│   ├── match/                    Jellyfin series → AniList chain
+│   ├── tracker/                  chain building and the pure diff (M3)
 │   ├── store/                    SQLite schema, queries, event log
-│   └── digest/                   templates, rendering, SMTP delivery
+│   └── digest/                   templates, rendering, SMTP delivery (M3)
 ├── config/
 │   └── config.example.yml        annotated configuration
 └── docs/
@@ -42,7 +45,8 @@
 | `internal/config` | parsing, defaults, validation, secret resolution | know about HTTP or SQL |
 | `internal/jellyfin` | the Jellyfin API contract | write anything, or route decisions |
 | `internal/anilist` | the GraphQL contract, rate limits, retries | cache responses (the store does that) |
-| `internal/match` | scoring and confidence | call the network |
+| `internal/titlemap` | fetching, parsing and indexing the id map | decide what a match means |
+| `internal/match` | resolution order, chain building, confidence | perform I/O except the explicit fallback lookups |
 | `internal/tracker` | chain building and the diff | perform I/O of any kind |
 | `internal/store` | schema, queries, migrations, event state | contain business rules |
 | `internal/digest` | templates, locales, SMTP | decide what counts as news |

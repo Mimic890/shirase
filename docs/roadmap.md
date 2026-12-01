@@ -18,7 +18,7 @@ Ordered by dependency, not by appeal. Each milestone is usable on its own.
 
 Exit criterion: `make test` green, binary builds statically, config errors readable.
 
-## M2 - facts from both sources
+## M2 - facts from both sources (done)
 
 - `internal/jellyfin`: series pagination, per-library scans, owned episode counting.
 - `internal/anilist`: GraphQL client, typed media, rate limiting, `Retry-After`.

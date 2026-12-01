@@ -94,7 +94,9 @@ docker run -d --name shirase \
 
 ## Status
 
-Design and documentation stage. No code yet; see [docs/roadmap.md](docs/roadmap.md).
+Working through the roadmap: the library is read and every title is identified
+(M1, M2). Airing checks and the email digest are next (M3), so the service does
+not send anything yet. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

@@ -116,9 +116,36 @@ Several map entries can share one season - split cours list part 1 and part 2 as
 separate AniList media in the same TMDB season. They are ordered by start date
 and consumed sequentially, so the totals still line up with what is on disk.
 
+Entries mapped to season 0 are the specials bucket and are dropped from the
+chain. Jellyfin does not count specials as owned episodes, so keeping them would
+consume part of the owned run and shift every later season by that amount.
+
 Titles the map does not know yet, but AniList does - typically a sequel announced
 this season - are added through `SEQUEL` relations from the last known entry.
 This is the only place where relations are still needed.
+
+Map lines that carry only a `mal_id` are resolved through AniList
+`Media(idMal:)`. Three titles in the reference library needed exactly that: the
+map knows their TMDB and MAL ids but has no AniList id for them.
+
+## Sync
+
+`shirase sync` reads the library and writes the resolved state. It sends nothing
+and writes nothing to Jellyfin.
+
+1. Refresh the id map when it is older than `mapping.refresh`. The stored ETag
+   makes a refresh with no upstream change a single conditional request.
+2. Read server info and the library list. Custom libraries (no collection type)
+   are scanned unless `library_ids` names others.
+3. Count real episodes per series: episodes in seasons above zero that exist on
+   disk. Specials and virtual placeholders are excluded, because this number has
+   to line up with what AniList says has aired.
+4. Resolve each series in the order described above.
+5. Write the title and its chain. Titles that left the library are removed - but
+   only when no series failed to read, so one timeout cannot empty the database.
+
+Measured on a 112-title library: 110 resolve through the map alone, 2 stay
+ambiguous, a full scan takes about three seconds against a local Jellyfin.
 
 ## Mail
 

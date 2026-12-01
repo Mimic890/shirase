@@ -60,7 +60,7 @@ type Jellyfin struct {
 	APIKeyEnv  string   `yaml:"api_key_env"`
 	APIKey     string   `yaml:"api_key"`
 	LibraryIDs []string `yaml:"library_ids"`
-	AnimeGenre string   `yaml:"anime_genre"`
+	Genre      string   `yaml:"genre"`
 	Timeout    Duration `yaml:"timeout"`
 }
 
@@ -139,9 +139,8 @@ var logFormats = map[string]bool{"text": true, "json": true}
 func Default() *Config {
 	return &Config{
 		Jellyfin: Jellyfin{
-			APIKeyEnv:  "SHIRASE_JELLYFIN_API_KEY",
-			AnimeGenre: "Anime",
-			Timeout:    Duration(30 * time.Second),
+			APIKeyEnv: "SHIRASE_JELLYFIN_API_KEY",
+			Timeout:   Duration(30 * time.Second),
 		},
 		AniList: AniList{
 			URL:         "https://graphql.anilist.co",
@@ -212,6 +211,7 @@ func (c *Config) resolveSecrets() {
 func (c *Config) applyEnv() error {
 	stringEnv("SHIRASE_JELLYFIN_URL", &c.Jellyfin.URL)
 	stringEnv("SHIRASE_JELLYFIN_API_KEY", &c.Jellyfin.APIKey)
+	stringEnv("SHIRASE_JELLYFIN_GENRE", &c.Jellyfin.Genre)
 	stringEnv("SHIRASE_ANILIST_URL", &c.AniList.URL)
 	stringEnv("SHIRASE_MAPPING_URL", &c.Mapping.URL)
 	stringEnv("SHIRASE_DB_PATH", &c.Database.Path)
