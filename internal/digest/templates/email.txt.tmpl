@@ -1,0 +1,9 @@
+{{.Heading}}
+{{.Summary}}
+{{range .Groups}}
+== {{.LibraryName}} ==
+{{range .Items}}  {{.Line}}
+{{end}}{{if .JellyfinURL}}  {{.JellyfinURL}}
+{{end}}{{end}}
+{{.Footer}}
+{{.GeneratedAt}}
