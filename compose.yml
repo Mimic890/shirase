@@ -14,4 +14,10 @@ services:
       # Bind mounts only: named volumes are not backed up by default.
       - ./config:/config:ro
       - ./state:/state
+    extra_hosts:
+      # The mail server runs on this same host. Reaching it through its public
+      # address hairpins through the proxy and gets reset, so map the name to the
+      # host gateway: the connection stays local and the certificate still
+      # matches.
+      - "mail.hyperchat.ru:host-gateway"
     command: ["run"]
