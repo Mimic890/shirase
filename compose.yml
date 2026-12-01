@@ -7,15 +7,15 @@ services:
         VERSION: local
     image: shirase:local
     restart: unless-stopped
-    # Not named .env: compose interpolates the project .env and would eat any
-    # "$" in a password. Values from env_file are passed through untouched.
-    env_file: ./secrets.env
     environment:
       TZ: Europe/Moscow
     volumes:
       # Bind mounts only: named volumes are not backed up by default.
       - ./config:/config:ro
       - ./state:/state
+      # Secrets as files, not variables: a password containing "$" is silently
+      # mangled on the way through an environment variable.
+      - ./secrets:/run/secrets:ro
     extra_hosts:
       # The mail server runs on this same host. Reaching it through its public
       # address hairpins through the proxy and gets reset, so map the name to the

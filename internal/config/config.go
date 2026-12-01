@@ -58,6 +58,7 @@ type Config struct {
 type Jellyfin struct {
 	URL        string   `yaml:"url"`
 	APIKeyEnv  string   `yaml:"api_key_env"`
+	APIKeyFile string   `yaml:"api_key_file"`
 	APIKey     string   `yaml:"api_key"`
 	LibraryIDs []string `yaml:"library_ids"`
 	Genre      string   `yaml:"genre"`
@@ -105,14 +106,15 @@ type Digest struct {
 
 // Mail is plain SMTP, deliberately provider-agnostic.
 type Mail struct {
-	Host        string   `yaml:"host"`
-	Port        int      `yaml:"port"`
-	TLS         string   `yaml:"tls"`
-	Username    string   `yaml:"username"`
-	PasswordEnv string   `yaml:"password_env"`
-	Password    string   `yaml:"password"`
-	From        string   `yaml:"from"`
-	To          []string `yaml:"to"`
+	Host         string   `yaml:"host"`
+	Port         int      `yaml:"port"`
+	TLS          string   `yaml:"tls"`
+	Username     string   `yaml:"username"`
+	PasswordEnv  string   `yaml:"password_env"`
+	PasswordFile string   `yaml:"password_file"`
+	Password     string   `yaml:"password"`
+	From         string   `yaml:"from"`
+	To           []string `yaml:"to"`
 }
 
 // Log configures output.
@@ -186,7 +188,9 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("parse config %s: %w", path, err)
 	}
 
-	cfg.resolveSecrets()
+	if err := cfg.resolveSecrets(); err != nil {
+		return nil, fmt.Errorf("invalid config %s:\n%w", path, err)
+	}
 	if err := cfg.applyEnv(); err != nil {
 		return nil, err
 	}
@@ -196,14 +200,47 @@ func Load(path string) (*Config, error) {
 	return cfg, nil
 }
 
-// resolveSecrets reads the variables the file names.
-func (c *Config) resolveSecrets() {
+// resolveSecrets reads a secret from the variable the file names, or from the
+// file it names, in that order.
+//
+// Files exist because a password with a dollar sign inside is silently mangled
+// on its way through an environment variable in some orchestrators.
+func (c *Config) resolveSecrets() error {
+	var errs []error
+
 	if v := os.Getenv(c.Jellyfin.APIKeyEnv); v != "" {
 		c.Jellyfin.APIKey = v
+	} else if c.Jellyfin.APIKeyFile != "" {
+		value, err := readSecret(c.Jellyfin.APIKeyFile)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("jellyfin.api_key_file: %w", err))
+		} else if value != "" {
+			c.Jellyfin.APIKey = value
+		}
 	}
+
 	if v := os.Getenv(c.Mail.PasswordEnv); v != "" {
 		c.Mail.Password = v
+	} else if c.Mail.PasswordFile != "" {
+		value, err := readSecret(c.Mail.PasswordFile)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("mail.password_file: %w", err))
+		} else if value != "" {
+			c.Mail.Password = value
+		}
 	}
+
+	return errors.Join(errs...)
+}
+
+// readSecret reads a one-line secret file, ignoring the trailing newline editors
+// and echo add.
+func readSecret(path string) (string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(string(raw), "\r\n"), nil
 }
 
 // applyEnv lets anything in the config be overridden from the environment, which
@@ -271,7 +308,7 @@ func (c *Config) Validate() error {
 	}
 
 	if c.Jellyfin.APIKey == "" {
-		errs = append(errs, fmt.Errorf("jellyfin API key is empty: set %s", c.Jellyfin.APIKeyEnv))
+		errs = append(errs, fmt.Errorf("jellyfin API key is empty: set %s or jellyfin.api_key_file", c.Jellyfin.APIKeyEnv))
 	}
 
 	switch {
@@ -339,7 +376,7 @@ func (c *Config) Validate() error {
 		errs = append(errs, errors.New("mail.to needs at least one recipient"))
 	}
 	if c.Mail.Username != "" && c.Mail.Password == "" {
-		errs = append(errs, fmt.Errorf("mail.password is empty: set %s or leave mail.username empty", c.Mail.PasswordEnv))
+		errs = append(errs, fmt.Errorf("mail.password is empty: set %s, mail.password_file, or leave mail.username empty", c.Mail.PasswordEnv))
 	}
 
 	if !logLevels[c.Log.Level] {

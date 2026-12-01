@@ -91,6 +91,70 @@ func TestEnvironmentOverridesFile(t *testing.T) {
 	assert.Equal(t, "en", cfg.Digest.Locale)
 }
 
+func TestSecretsFromFiles(t *testing.T) {
+	dir := t.TempDir()
+	keyFile := filepath.Join(dir, "api_key")
+	pwFile := filepath.Join(dir, "smtp_password")
+	require.NoError(t, os.WriteFile(keyFile, []byte("file-key\n"), 0o600))
+	require.NoError(t, os.WriteFile(pwFile, []byte("p@ss$word"), 0o600))
+
+	body := `
+jellyfin:
+  url: https://media.example.com
+  api_key_file: ` + keyFile + `
+mail:
+  host: smtp.example.com
+  username: someone
+  password_file: ` + pwFile + `
+  from: shirase@example.com
+  to: [admin@example.com]
+`
+	t.Setenv("SHIRASE_JELLYFIN_API_KEY", "")
+
+	cfg, err := Load(write(t, body))
+	require.NoError(t, err)
+	assert.Equal(t, "file-key", cfg.Jellyfin.APIKey, "trailing newline must be trimmed")
+	assert.Equal(t, "p@ss$word", cfg.Mail.Password, "a dollar sign must survive untouched")
+}
+
+func TestEnvironmentWinsOverFile(t *testing.T) {
+	dir := t.TempDir()
+	keyFile := filepath.Join(dir, "api_key")
+	require.NoError(t, os.WriteFile(keyFile, []byte("file-key"), 0o600))
+
+	body := `
+jellyfin:
+  url: https://media.example.com
+  api_key_file: ` + keyFile + `
+mail:
+  host: smtp.example.com
+  from: shirase@example.com
+  to: [admin@example.com]
+`
+	t.Setenv("SHIRASE_JELLYFIN_API_KEY", "env-key")
+
+	cfg, err := Load(write(t, body))
+	require.NoError(t, err)
+	assert.Equal(t, "env-key", cfg.Jellyfin.APIKey)
+}
+
+func TestMissingSecretFileIsReported(t *testing.T) {
+	body := `
+jellyfin:
+  url: https://media.example.com
+  api_key_file: /nonexistent/api_key
+mail:
+  host: smtp.example.com
+  from: shirase@example.com
+  to: [admin@example.com]
+`
+	t.Setenv("SHIRASE_JELLYFIN_API_KEY", "")
+
+	_, err := Load(write(t, body))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "jellyfin.api_key_file")
+}
+
 func TestBadEnvironmentValuesFail(t *testing.T) {
 	t.Setenv("SHIRASE_JELLYFIN_API_KEY", "k")
 	t.Setenv("SHIRASE_SMTP_PORT", "not-a-port")

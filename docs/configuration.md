@@ -8,7 +8,21 @@ One YAML file, mounted read-only at `/config/config.yml`. Every key has a defaul
 env var  >  config.yml  >  built-in default
 ```
 
-Secrets are never written into the file. The file names the variable:
+Secrets are never written into the file. The file names the variable, or a file
+holding the value - the variable wins when both resolve:
+
+```yaml
+jellyfin:
+  api_key_env: SHIRASE_JELLYFIN_API_KEY
+  api_key_file: /run/secrets/jellyfin_api_key
+mail:
+  password_env: SHIRASE_SMTP_PASSWORD
+  password_file: /run/secrets/smtp_password
+```
+
+The file form exists because a password containing `$` is silently mangled on its
+way through an environment variable in more than one orchestrator - docker compose
+expands it while reading `.env`.
 
 ```yaml
 jellyfin:
@@ -23,7 +37,8 @@ mail:
 | --- | --- | --- |
 | `url` | - **required** | base URL, no trailing slash |
 | `api_key_env` | `SHIRASE_JELLYFIN_API_KEY` | name of the variable holding the key |
-| `api_key` | `""` | inline fallback, ignored when the variable resolves |
+| `api_key_file` | `""` | one-line file with the key, used when the variable is unset |
+| `api_key` | `""` | inline fallback, ignored when either of the above resolves |
 | `library_ids` | `[]` | scan only these library ids; empty = every custom library (no collection type), which is where a curated anime library usually lives |
 | `genre` | `""` | optional single genre filter; empty keeps every series. Jellyfin returns genres in the server's language ("мультфильм" on a Russian server), so a hardcoded "Anime" silently matches nothing |
 | `timeout` | `30s` | per-request timeout |
@@ -96,6 +111,7 @@ Plain SMTP. Any server works - a self-hosted one, a hosted provider, a local cat
 | `tls` | `implicit` | `implicit`, `starttls` or `none` |
 | `username` | `""` | empty = no authentication |
 | `password_env` | `SHIRASE_SMTP_PASSWORD` | variable holding the password |
+| `password_file` | `""` | one-line file with the password |
 | `password` | `""` | inline fallback |
 | `from` | - **required** | `Name <addr>` or bare address |
 | `to` | - **required** | list of recipients |
