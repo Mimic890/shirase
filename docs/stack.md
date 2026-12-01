@@ -23,7 +23,7 @@ Four modules, on purpose. A service this size should not have more.
 | module | version | role |
 | --- | --- | --- |
 | `modernc.org/sqlite` | v1.64.0 | SQLite without cgo, keeps `CGO_ENABLED=0` |
-| `github.com/wneessen/go-mail` | v0.8.2 | MIME building, TLS modes, proper headers |
+| `github.com/wneessen/go-mail` | v0.8.2 | MIME building, TLS modes, proper headers; added with the mailer in M3 |
 | `go.yaml.in/yaml/v3` | v3.0.6 | config parsing (current home of `yaml.v3`) |
 | `github.com/robfig/cron/v3` | v3.0.1 | schedules from the config file |
 

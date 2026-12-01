@@ -1,0 +1,8 @@
+/bin/
+/state/
+/coverage.out
+/config/config.yml
+*.db
+*.db-shm
+*.db-wal
+.env

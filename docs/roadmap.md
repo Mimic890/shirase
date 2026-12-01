@@ -9,9 +9,9 @@ Ordered by dependency, not by appeal. Each milestone is usable on its own.
 - Configuration reference, stack and structure.
 - Rules for contributors and agents.
 
-## M1 - skeleton
+## M1 - skeleton (done)
 
-- `go.mod` with the pinned toolchain and the four dependencies.
+- `go.mod` with the pinned toolchain and the dependency set (the mailer joins in M3).
 - `internal/config`: parsing, defaults, validation, env overrides, secret resolution; tests first.
 - `internal/store`: schema, migrations, title and event queries, delivery state.
 - `shirase version`, `shirase sync` returning an empty result.
