@@ -1,0 +1,17 @@
+services:
+  shirase:
+    container_name: shirase
+    build:
+      context: ./src
+      args:
+        VERSION: local
+    image: shirase:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Europe/Moscow
+    volumes:
+      # Bind mounts only: named volumes are not backed up by default.
+      - ./config:/config:ro
+      - ./state:/state
+    command: ["run"]

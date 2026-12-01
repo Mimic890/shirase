@@ -65,12 +65,15 @@ schedule:
 ## Running
 
 ```sh
-docker run -d --name shirase \
-  -e SHIRASE_JELLYFIN_API_KEY=... \
-  -e SHIRASE_SMTP_PASSWORD=... \
-  -v ./config:/config:ro -v ./state:/state \
-  ghcr.io/mimic890/shirase:latest
+git clone https://github.com/Mimic890/shirase.git
+cp config/config.example.yml config/config.yml   # then edit
+printf 'SHIRASE_JELLYFIN_API_KEY=...\nSHIRASE_SMTP_PASSWORD=...\n' > .env
+docker compose up -d --build
+docker compose logs -f
 ```
+
+The image is also published as `ghcr.io/mimic890/shirase:latest` on every `v*`
+tag. State lives in `./state` (a bind mount, so it is part of any normal backup).
 
 ## Commands
 
