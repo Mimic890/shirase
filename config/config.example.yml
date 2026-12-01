@@ -1,0 +1,72 @@
+# shirase configuration
+# Every key is shown with its default value. Four are required:
+# jellyfin.url, mail.host, mail.from, mail.to.
+# Any key can be overridden by an environment variable, see docs/configuration.md.
+
+jellyfin:
+  # Required. Base URL without a trailing slash.
+  url: https://media.example.com
+  # Name of the environment variable holding the API key.
+  # Dashboard -> API Keys -> create one. Read access is enough.
+  api_key_env: SHIRASE_JELLYFIN_API_KEY
+  # Inline fallback, ignored when the variable resolves to a value.
+  api_key: ""
+  # Optional. Scan only these library ids; empty means every library.
+  library_ids: []
+  # Genre filter used when library_ids is empty.
+  anime_genre: Anime
+  # Per-request timeout.
+  timeout: 30s
+
+anilist:
+  # Public GraphQL endpoint, no API key needed.
+  url: https://graphql.anilist.co
+  # How long a cached response is reused.
+  cache_ttl: 24h
+  # Spacing between requests; AniList allows 90 per minute.
+  min_interval: 750ms
+
+database:
+  # Cache plus event log. Safe to delete and rebuild.
+  path: /state/shirase.db
+
+match:
+  # Accept a search result automatically above this score.
+  # Below it the title is stored as ambiguous and listed by `shirase match list`.
+  min_confidence: 0.85
+
+schedule:
+  # Cron expressions in the container's local time.
+  check: "0 4 * * *"
+  digest: "0 9 * * 1"
+
+digest:
+  # ru or en.
+  locale: ru
+  # Per-email cap, the rest ships next time.
+  max_titles: 40
+  # Jellyfin web base URL, enables "open in Jellyfin" links.
+  base_url: ""
+  subject_prefix: "[shirase]"
+  # Show "announced, no date yet" as a separate block.
+  include_announcements: true
+
+mail:
+  host: smtp.example.com
+  # 465 with implicit TLS, 587 with STARTTLS.
+  port: 465
+  # implicit | starttls | none
+  tls: implicit
+  # Empty means no authentication.
+  username: shirase@example.com
+  password_env: SHIRASE_SMTP_PASSWORD
+  password: ""
+  from: "shirase <shirase@example.com>"
+  to:
+    - you@example.com
+
+log:
+  # debug | info | warn | error
+  level: info
+  # text | json
+  format: text
