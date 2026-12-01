@@ -67,10 +67,20 @@ schedule:
 ```sh
 git clone https://github.com/Mimic890/shirase.git
 cp config/config.example.yml config/config.yml   # then edit
-printf 'SHIRASE_JELLYFIN_API_KEY=...\nSHIRASE_SMTP_PASSWORD=...\n' > .env
+
+# secrets as files, one line each
+mkdir -p secrets
+printf '%s' 'your-jellyfin-api-key' > secrets/jellyfin_api_key
+printf '%s' 'your-smtp-password'    > secrets/smtp_password
+chmod 600 secrets/*
+
 docker compose up -d --build
 docker compose logs -f
 ```
+
+Point `jellyfin.api_key_file` and `mail.password_file` at `/run/secrets/...`,
+where `compose.yml` mounts that directory. Files are used because a password
+containing `$` does not survive an environment variable in compose.
 
 The image is also published as `ghcr.io/mimic890/shirase:latest` on every `v*`
 tag. State lives in `./state` (a bind mount, so it is part of any normal backup).
