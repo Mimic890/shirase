@@ -1,0 +1,53 @@
+# Roadmap
+
+Ordered by dependency, not by appeal. Each milestone is usable on its own.
+
+## M0 - design (done)
+
+- Problem, scope, non-goals.
+- Data flow, domain model, owned-episode algorithm, event kinds.
+- Configuration reference, stack and structure.
+- Rules for contributors and agents.
+
+## M1 - skeleton
+
+- `go.mod` with the pinned toolchain and the four dependencies.
+- `internal/config`: parsing, defaults, validation, env overrides, secret resolution; tests first.
+- `internal/store`: schema, migrations, title and event queries, delivery state.
+- `shirase version`, `shirase sync` returning an empty result.
+
+Exit criterion: `make test` green, binary builds statically, config errors readable.
+
+## M2 - facts from both sources
+
+- `internal/jellyfin`: series pagination, per-library scans, owned episode counting.
+- `internal/anilist`: GraphQL client, typed media, rate limiting, `Retry-After`.
+- `internal/match`: normalisation, scoring, confidence, ambiguous queue, `match list` and `match set`.
+- Media cache in the store with TTL.
+
+Exit criterion: against a real library, every title lands either matched or explicitly ambiguous - nothing silently wrong.
+
+## M3 - the point of the project
+
+- `internal/tracker`: chain building, the sequential diff, all four event kinds.
+- `internal/digest`: locales, HTML and text rendering, SMTP with the three TLS modes.
+- `shirase check`, `shirase digest`, `shirase pending`.
+- Scheduler and `run --once`.
+
+Exit criterion: a fixture library produces the expected email in Mailpit, and a second run produces nothing.
+
+## M4 - shaped for a server
+
+- Dockerfile, compose snippet, image published from CI on a tag.
+- Graceful shutdown, structured logs, a health-check flag for the scheduler.
+- `v0.1.0`.
+
+## M5 - matching quality
+
+- Better anime title normalisation (romanisation variants, macrons, punctuation).
+- Season-splitting heuristics for libraries that store one absolute run.
+- A report command showing titles with no episodes, no match, or no AniList updates for years.
+
+## Explicitly out of scope
+
+Acquisition, conversion, renaming, artwork, playback, watch history, non-anime content. If a request needs any of those, it belongs in a different tool.

@@ -1,0 +1,100 @@
+# shirase
+
+**A self-hosted notifier for anime libraries.** It reads what you already own in Jellyfin, follows every title on AniList, and mails you when a new season or episode appears. Nothing else.
+
+No account, no manual list, no automation of your downloads. Your library is the list.
+
+## The gap it fills
+
+A large anime library has one chronic problem: you find out about a second season long after it aired. Generic trackers need the same metadata typed in twice and die quietly; TV-style automation tools are wrong about anime numbering and misidentify half the library.
+
+`shirase` does exactly one thing: **tells you that something new exists for something you have.**
+
+## What it does
+
+- **Read-only towards Jellyfin.** It never writes, moves, renames or deletes anything. A bug here cannot damage the library.
+- **Target-agnostic delivery.** Plain SMTP with implicit TLS, STARTTLS or no TLS. Any mail server works: stalwart, postfix, a hosted provider, a local catcher for testing. No provider SDK, no API keys for mail.
+- **Sequel-aware.** A finished show has no "next episode". Continuations are found through `SEQUEL` relations, so an *announcement* is an event, not a gap.
+- **Remembers what it told you.** Events are stored before delivery; a failed send retries instead of vanishing, and nothing is reported twice.
+- **One email per period.** HTML plus plain text, readable on a phone.
+
+## How it works
+
+```
+Jellyfin ──owned series + episodes──┐
+                                    ▼
+                              matcher ──► AniList (chain of seasons)
+                                    │              │
+                                    └──────┬───────┘
+                                           ▼
+                                    tracker (pure diff)
+                                           │
+                                     new events → SQLite
+                                           │
+                                      digest → SMTP
+```
+
+Jellyfin and AniList are the sources of truth. The database is a cache and an event log, never an authority: if it disagrees with them, they win.
+
+Details: [docs/architecture.md](docs/architecture.md).
+
+## Configuration
+
+One YAML file, every key documented in [config/config.example.yml](config/config.example.yml) and [docs/configuration.md](docs/configuration.md). Secrets come from the environment by variable name, never inline.
+
+```yaml
+jellyfin:
+  url: https://media.example.com
+  api_key_env: SHIRASE_JELLYFIN_API_KEY
+
+mail:
+  host: smtp.example.com
+  port: 465
+  tls: implicit
+  username: shirase@example.com
+  password_env: SHIRASE_SMTP_PASSWORD
+  from: "shirase <shirase@example.com>"
+  to: [you@example.com]
+
+schedule:
+  check: "0 4 * * *"
+  digest: "0 9 * * 1"
+```
+
+## Running
+
+```sh
+docker run -d --name shirase \
+  -e SHIRASE_JELLYFIN_API_KEY=... \
+  -e SHIRASE_SMTP_PASSWORD=... \
+  -v ./config:/config:ro -v ./state:/state \
+  ghcr.io/mimic890/shirase:latest
+```
+
+## Commands
+
+| command | what it does |
+| --- | --- |
+| `shirase run` | scheduler: check and digest (default) |
+| `shirase run --once` | one full cycle, then exit |
+| `shirase sync` | re-read the Jellyfin library |
+| `shirase check` | re-read AniList, record new events |
+| `shirase digest` | send pending events |
+| `shirase pending` | print pending events without sending |
+| `shirase match list` | titles that need a manual match |
+| `shirase match set <jellyfin-id> <anilist-id>` | pin a match |
+
+## Design decisions
+
+- **Go, one static binary, no cgo.** SQLite through `modernc.org/sqlite`.
+- **Two outbound integrations only:** your Jellyfin and public AniList. No telemetry, no third party.
+- **The interesting logic is a pure function** over plain structs, so it is tested without a server or a network.
+- **Events are the unit of truth**, not emails.
+
+## Status
+
+Design and documentation stage. No code yet; see [docs/roadmap.md](docs/roadmap.md).
+
+## License
+
+MIT
