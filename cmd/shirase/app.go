@@ -69,9 +69,16 @@ func (a *app) close() {
 	}
 }
 
-// run is the scheduler: check on one cron expression, digest on another.
+// run is the scheduler: rescan the library, check what aired, send the digest.
+//
+// The steps are independent on purpose. If Jellyfin is down at sync time the
+// rescan fails and is logged; the check still runs from what the database
+// already knows, so a powered-off media server costs freshness, not alerts.
 func (a *app) run(ctx context.Context, once bool) error {
 	if once {
+		if err := a.sync(ctx); err != nil {
+			a.log.Warn("library rescan failed, continuing with stored data", "error", err)
+		}
 		if err := a.check(ctx); err != nil {
 			return err
 		}
@@ -79,6 +86,12 @@ func (a *app) run(ctx context.Context, once bool) error {
 	}
 
 	scheduler := cron.New()
+
+	if _, err := scheduler.AddFunc(a.cfg.Schedule.Sync, func() {
+		a.job(ctx, "sync", a.sync)
+	}); err != nil {
+		return fmt.Errorf("schedule.sync: %w", err)
+	}
 
 	if _, err := scheduler.AddFunc(a.cfg.Schedule.Check, func() {
 		a.job(ctx, "check", a.check)
@@ -93,7 +106,11 @@ func (a *app) run(ctx context.Context, once bool) error {
 	}
 
 	scheduler.Start()
-	a.log.Info("scheduler started", "check", a.cfg.Schedule.Check, "digest", a.cfg.Schedule.Digest)
+	a.log.Info("scheduler started",
+		"sync", a.cfg.Schedule.Sync,
+		"check", a.cfg.Schedule.Check,
+		"digest", a.cfg.Schedule.Digest,
+	)
 
 	<-ctx.Done()
 	scheduler.Stop()

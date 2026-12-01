@@ -58,8 +58,9 @@ mail:
   to: [you@example.com]
 
 schedule:
-  check: "0 4 * * *"
-  digest: "0 9 * * 1"
+  sync: "0 21 * * *"     # reread the library
+  check: "10 21 * * *"   # compare with AniList
+  digest: "0 9 * * *"    # send what is new
 ```
 
 ## Running

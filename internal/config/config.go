@@ -91,6 +91,7 @@ type Match struct {
 
 // Schedule holds cron expressions.
 type Schedule struct {
+	Sync   string `yaml:"sync"`
 	Check  string `yaml:"check"`
 	Digest string `yaml:"digest"`
 }
@@ -156,7 +157,7 @@ func Default() *Config {
 		},
 		Database: Database{Path: "/state/shirase.db"},
 		Match:    Match{MinConfidence: 0.85},
-		Schedule: Schedule{Check: "0 4 * * *", Digest: "0 9 * * 1"},
+		Schedule: Schedule{Sync: "0 21 * * *", Check: "10 21 * * *", Digest: "0 9 * * *"},
 		Digest: Digest{
 			Locale:               "ru",
 			MaxTitles:            40,
@@ -257,6 +258,7 @@ func (c *Config) applyEnv() error {
 	stringEnv("SHIRASE_SMTP_USERNAME", &c.Mail.Username)
 	stringEnv("SHIRASE_SMTP_PASSWORD", &c.Mail.Password)
 	stringEnv("SHIRASE_MAIL_FROM", &c.Mail.From)
+	stringEnv("SHIRASE_SCHEDULE_SYNC", &c.Schedule.Sync)
 	stringEnv("SHIRASE_SCHEDULE_CHECK", &c.Schedule.Check)
 	stringEnv("SHIRASE_SCHEDULE_DIGEST", &c.Schedule.Digest)
 	stringEnv("SHIRASE_DIGEST_LOCALE", &c.Digest.Locale)
@@ -344,6 +346,9 @@ func (c *Config) Validate() error {
 		errs = append(errs, fmt.Errorf("match.min_confidence %v must be between 0 and 1", c.Match.MinConfidence))
 	}
 
+	if _, err := cron.ParseStandard(c.Schedule.Sync); err != nil {
+		errs = append(errs, fmt.Errorf("schedule.sync %q is not a cron expression", c.Schedule.Sync))
+	}
 	if _, err := cron.ParseStandard(c.Schedule.Check); err != nil {
 		errs = append(errs, fmt.Errorf("schedule.check %q is not a cron expression", c.Schedule.Check))
 	}

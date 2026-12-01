@@ -45,8 +45,9 @@ func TestLoadAppliesDefaults(t *testing.T) {
 	assert.Equal(t, "/state/shirase.db", cfg.Database.Path)
 	assert.Equal(t, 465, cfg.Mail.Port)
 	assert.Equal(t, TLSImplicit, cfg.Mail.TLS)
-	assert.Equal(t, "0 4 * * *", cfg.Schedule.Check)
-	assert.Equal(t, "0 9 * * 1", cfg.Schedule.Digest)
+	assert.Equal(t, "0 21 * * *", cfg.Schedule.Sync)
+	assert.Equal(t, "10 21 * * *", cfg.Schedule.Check)
+	assert.Equal(t, "0 9 * * *", cfg.Schedule.Digest)
 	assert.Equal(t, "ru", cfg.Digest.Locale)
 	assert.Equal(t, 40, cfg.Digest.MaxTitles)
 	assert.True(t, cfg.Digest.IncludeAnnouncements)
@@ -75,6 +76,7 @@ func TestFileValueIsIgnoredWhenVariableResolves(t *testing.T) {
 
 func TestEnvironmentOverridesFile(t *testing.T) {
 	t.Setenv("SHIRASE_JELLYFIN_API_KEY", "k")
+	t.Setenv("SHIRASE_SCHEDULE_SYNC", "0 20 * * *")
 	t.Setenv("SHIRASE_SCHEDULE_CHECK", "*/15 * * * *")
 	t.Setenv("SHIRASE_SMTP_PORT", "587")
 	t.Setenv("SHIRASE_SMTP_TLS", "starttls")
@@ -84,6 +86,7 @@ func TestEnvironmentOverridesFile(t *testing.T) {
 	cfg, err := Load(write(t, minimal))
 	require.NoError(t, err)
 
+	assert.Equal(t, "0 20 * * *", cfg.Schedule.Sync)
 	assert.Equal(t, "*/15 * * * *", cfg.Schedule.Check)
 	assert.Equal(t, 587, cfg.Mail.Port)
 	assert.Equal(t, TLSStartTLS, cfg.Mail.TLS)

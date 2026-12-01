@@ -85,10 +85,16 @@ Cron expressions in the container's local time.
 
 | key | default | notes |
 | --- | --- | --- |
-| `check` | `0 4 * * *` | Jellyfin sync and AniList scan |
-| `digest` | `0 9 * * 1` | send pending events |
+| `sync` | `0 21 * * *` | reread the library from Jellyfin |
+| `check` | `10 21 * * *` | compare stored titles with AniList |
+| `digest` | `0 9 * * *` | send pending events |
 
-To send immediately on every event instead of on a schedule, set `digest` to the same value as `check` or run `shirase run --once` from an external scheduler.
+`sync` and `check` are separate jobs on purpose. The check reads owned episode
+counts from the database and only talks to AniList, so a powered-off media server
+costs freshness of the library, not alerts: the check and the digest still run.
+
+To send immediately on every event instead of on a schedule, set `digest` to the
+same value as `check`, or run `shirase run --once` from an external scheduler.
 
 ## `digest`
 
@@ -165,6 +171,7 @@ mail:
 | `SHIRASE_SMTP_PASSWORD` | `mail.password` |
 | `SHIRASE_MAIL_FROM` | `mail.from` |
 | `SHIRASE_MAIL_TO` | `mail.to`, comma separated |
+| `SHIRASE_SCHEDULE_SYNC` | `schedule.sync` |
 | `SHIRASE_SCHEDULE_CHECK` | `schedule.check` |
 | `SHIRASE_SCHEDULE_DIGEST` | `schedule.digest` |
 | `SHIRASE_DIGEST_LOCALE` | `digest.locale` |

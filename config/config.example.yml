@@ -48,8 +48,11 @@ match:
 
 schedule:
   # Cron expressions in the container's local time.
-  check: "0 4 * * *"
-  digest: "0 9 * * 1"
+  # sync rereads the library; check compares it with AniList from stored data,
+  # so it still runs when the media server is down.
+  sync: "0 21 * * *"
+  check: "10 21 * * *"
+  digest: "0 9 * * *"
 
 digest:
   # ru or en.
