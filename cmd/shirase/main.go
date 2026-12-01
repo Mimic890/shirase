@@ -37,7 +37,9 @@ commands:
 
 flags:
   --config <path>  configuration file (default /config/config.yml)
-  --once           with run: one cycle, then exit`
+  --once           with run: one cycle, then exit
+  --dry-run        with digest: render the email, send nothing
+  --save <file>    with digest: write the rendered html to a file`
 
 func run(args []string) error {
 	if len(args) == 0 {
@@ -59,6 +61,8 @@ func run(args []string) error {
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	configPath := fs.String("config", "", "path to the configuration file")
 	once := fs.Bool("once", false, "run one cycle, then exit")
+	dryRun := fs.Bool("dry-run", false, "with digest: render and report, do not send")
+	savePath := fs.String("save", "", "with digest: write the rendered html to a file")
 
 	// Flags may appear before or after positional arguments, which the standard
 	// flag package does not allow on its own.
@@ -84,7 +88,7 @@ func run(args []string) error {
 	case "check":
 		return a.check(ctx)
 	case "digest":
-		return a.digest(ctx, true)
+		return a.digest(ctx, digestOptions{send: !*dryRun, savePath: *savePath})
 	case "pending":
 		return a.pending(ctx)
 	case "match":
@@ -105,8 +109,14 @@ func splitArgs(args []string) (flags, positional []string) {
 				flags = append(flags, args[i+1])
 				i++
 			}
-		case arg == "--once" || arg == "-once":
+		case arg == "--once" || arg == "-once", arg == "--dry-run" || arg == "-dry-run":
 			flags = append(flags, arg)
+		case arg == "--save" || arg == "-save":
+			flags = append(flags, arg)
+			if i+1 < len(args) {
+				flags = append(flags, args[i+1])
+				i++
+			}
 		case strings.HasPrefix(arg, "--config=") || strings.HasPrefix(arg, "-config="):
 			flags = append(flags, arg)
 		default:

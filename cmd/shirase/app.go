@@ -11,6 +11,7 @@ import (
 
 	"github.com/Mimic890/shirase/internal/config"
 	"github.com/Mimic890/shirase/internal/store"
+	"github.com/robfig/cron/v3"
 )
 
 // app holds what every command needs.
@@ -68,59 +69,52 @@ func (a *app) close() {
 	}
 }
 
-// run is the scheduler. Until the schedule loop lands, it runs one cycle.
+// run is the scheduler: check on one cron expression, digest on another.
 func (a *app) run(ctx context.Context, once bool) error {
-	if !once {
-		return errors.New("the schedule loop is not implemented yet, use --once")
+	if once {
+		if err := a.check(ctx); err != nil {
+			return err
+		}
+		return a.digest(ctx, digestOptions{send: true})
 	}
-	if err := a.check(ctx); err != nil {
-		return err
-	}
-	return a.digest(ctx, true)
-}
 
-// check re-reads the metadata sources and records events.
-func (a *app) check(ctx context.Context) error {
-	titles, err := a.store.TitlesWithChain(ctx)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("check: %d titles have a resolved chain\n", len(titles))
+	scheduler := cron.New()
 
-	pending, err := a.store.CountPending(ctx)
-	if err != nil {
-		return err
+	if _, err := scheduler.AddFunc(a.cfg.Schedule.Check, func() {
+		a.job(ctx, "check", a.check)
+	}); err != nil {
+		return fmt.Errorf("schedule.check: %w", err)
 	}
-	fmt.Printf("check: %d events pending delivery\n", pending)
-	fmt.Println("check: evaluating airing state lands in M3")
+
+	if _, err := scheduler.AddFunc(a.cfg.Schedule.Digest, func() {
+		a.job(ctx, "digest", func(ctx context.Context) error { return a.digest(ctx, digestOptions{send: true}) })
+	}); err != nil {
+		return fmt.Errorf("schedule.digest: %w", err)
+	}
+
+	scheduler.Start()
+	a.log.Info("scheduler started", "check", a.cfg.Schedule.Check, "digest", a.cfg.Schedule.Digest)
+
+	<-ctx.Done()
+	scheduler.Stop()
+	a.log.Info("scheduler stopped")
 	return nil
 }
 
-// digest sends pending events; with dryRun it only reports them.
-func (a *app) digest(ctx context.Context, dryRun bool) error {
-	if !dryRun {
-		return errors.New("sending is not wired up yet, use pending to inspect events")
-	}
+// job runs one scheduled step and logs its outcome instead of dying.
+func (a *app) job(ctx context.Context, name string, fn func(context.Context) error) {
+	started := a.log.With("job", name)
+	started.Info("job started")
 
-	events, err := a.store.PendingEvents(ctx, a.cfg.Digest.MaxTitles)
-	if err != nil {
-		return err
+	if err := fn(ctx); err != nil {
+		started.Error("job failed", "error", err)
+		return
 	}
-	if len(events) == 0 {
-		fmt.Println("digest: nothing to send")
-		return nil
-	}
-
-	fmt.Printf("digest: %d events would be sent to %v\n", len(events), a.cfg.Mail.To)
-	for _, e := range events {
-		fmt.Printf("  %s %s media=%d key=%q detected=%s\n",
-			e.TitleName, e.Kind, e.MediaID, e.DedupeKey, e.DetectedAt.Format("2006-01-02 15:04"))
-	}
-	return nil
+	started.Info("job finished")
 }
 
 func (a *app) pending(ctx context.Context) error {
-	events, err := a.store.PendingEvents(ctx, a.cfg.Digest.MaxTitles)
+	events, err := a.store.PendingEvents(ctx, 200)
 	if err != nil {
 		return err
 	}
