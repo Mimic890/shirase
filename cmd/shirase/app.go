@@ -79,34 +79,20 @@ func (a *app) run(ctx context.Context, once bool) error {
 	return a.digest(ctx, true)
 }
 
-// sync re-reads the library. Reading Jellyfin lands with the client; for now it
-// reports what the store already holds.
-func (a *app) sync(ctx context.Context) error {
-	titles, err := a.store.Titles(ctx)
-	if err != nil {
-		return err
-	}
-
-	fmt.Printf("library: %d titles in the store\n", len(titles))
-	if len(titles) == 0 {
-		fmt.Println("nothing stored yet: the Jellyfin client is not wired up")
-	}
-	return nil
-}
-
 // check re-reads the metadata sources and records events.
 func (a *app) check(ctx context.Context) error {
-	titles, err := a.store.Titles(ctx)
+	titles, err := a.store.TitlesWithChain(ctx)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("check: %d titles to evaluate, metadata clients not wired up yet\n", len(titles))
+	fmt.Printf("check: %d titles have a resolved chain\n", len(titles))
 
 	pending, err := a.store.CountPending(ctx)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("check: %d events pending delivery\n", pending)
+	fmt.Println("check: evaluating airing state lands in M3")
 	return nil
 }
 

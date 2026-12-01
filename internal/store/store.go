@@ -23,7 +23,7 @@ var ErrNotFound = errors.New("not found")
 
 // schemaVersion is the version this binary expects. Bump it when the schema
 // changes and add the matching migration.
-const schemaVersion = 1
+const schemaVersion = 2
 
 // Store is a handle on the database.
 type Store struct {
@@ -80,6 +80,9 @@ func (s *Store) migrate(ctx context.Context) error {
 	if version > schemaVersion {
 		return fmt.Errorf("store: database schema %d is newer than this binary (%d)", version, schemaVersion)
 	}
+	if version > len(migrations) {
+		return fmt.Errorf("store: no migration path from schema %d", version)
+	}
 
 	for _, batch := range migrations[version:] {
 		for _, stmt := range batch {
@@ -128,6 +131,18 @@ var migrations = [][]string{
 			UNIQUE (title_id, kind, dedupe_key)
 		)`,
 		`CREATE INDEX IF NOT EXISTS events_pending_idx ON events (detected_at) WHERE notified_at IS NULL`,
+	},
+	// 1 -> 2: the ordered AniList chain behind one library series
+	{
+		`CREATE TABLE IF NOT EXISTS title_chain (
+			title_id   TEXT NOT NULL,
+			position   INTEGER NOT NULL,
+			anilist_id INTEGER NOT NULL,
+			season     INTEGER NOT NULL DEFAULT 0,
+			has_season INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (title_id, position)
+		)`,
+		`CREATE INDEX IF NOT EXISTS title_chain_media_idx ON title_chain (anilist_id)`,
 	},
 }
 

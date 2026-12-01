@@ -130,6 +130,9 @@ func (s *Store) DeleteTitle(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM events WHERE title_id = ?`, id); err != nil {
 		return fmt.Errorf("store: delete title events %s: %w", id, err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM title_chain WHERE title_id = ?`, id); err != nil {
+		return fmt.Errorf("store: delete title chain %s: %w", id, err)
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM titles WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("store: delete title %s: %w", id, err)
 	}

@@ -11,10 +11,12 @@ jellyfin:
   api_key_env: SHIRASE_JELLYFIN_API_KEY
   # Inline fallback, ignored when the variable resolves to a value.
   api_key: ""
-  # Optional. Scan only these library ids; empty means every library.
+  # Optional. Scan only these library ids; empty means every custom library
+  # (a library with no collection type), which is where curated anime lives.
   library_ids: []
-  # Genre filter used when library_ids is empty.
-  anime_genre: Anime
+  # Optional genre filter, empty keeps everything. Genres come back in the
+  # server's language, so an English value matches nothing on a localised server.
+  genre: ""
   # Per-request timeout.
   timeout: 30s
 
