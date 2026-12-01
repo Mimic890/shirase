@@ -97,9 +97,9 @@ tag. State lives in `./state` (a bind mount, so it is part of any normal backup)
 
 ## Status
 
-Working through the roadmap: the library is read and every title is identified
-(M1, M2). Airing checks and the email digest are next (M3), so the service does
-not send anything yet. See [docs/roadmap.md](docs/roadmap.md).
+Feature-complete for daily use: it reads the library, identifies every title,
+compares it with AniList and mails a digest. Running on a real 112-title library.
+See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

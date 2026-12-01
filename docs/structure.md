@@ -8,15 +8,17 @@
 ├── LICENSE
 ├── Dockerfile
 ├── Makefile
-├── docker-compose.yml
+├── compose.yml
 ├── .github/
 │   ├── workflows/ci.yml          test gate, image build on v* tags
-│   └── dependabot.yml            weekly dependency PRs
+│   └── dependabot.yml            weekly dependency updates
 ├── cmd/
 │   └── shirase/
 │       ├── main.go               flag parsing, command dispatch
 │       ├── app.go                wiring, logging, commands
 │       ├── sync.go               library scan, resolution, removal
+│       ├── check.go              airing comparison, event creation
+│       ├── send.go               digest rendering, delivery, marks
 │       └── mapload.go            id map download and refresh
 ├── internal/
 │   ├── config/                   YAML, defaults, validation, env secrets
@@ -24,9 +26,9 @@
 │   ├── anilist/                  GraphQL client, types, rate limiting
 │   ├── titlemap/                 the published id map: fetch, parse, index
 │   ├── match/                    Jellyfin series → AniList chain
-│   ├── tracker/                  chain building and the pure diff (M3)
+│   ├── tracker/                  chain building and the pure diff
 │   ├── store/                    SQLite schema, queries, event log
-│   └── digest/                   templates, rendering, SMTP delivery (M3)
+│   └── digest/                   templates, rendering, SMTP delivery
 ├── config/
 │   └── config.example.yml        annotated configuration
 └── docs/

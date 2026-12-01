@@ -28,7 +28,7 @@ Exit criterion: `make test` green, binary builds statically, config errors reada
 
 Exit criterion: against a real library, every title lands either matched or explicitly ambiguous - nothing silently wrong. Current reference point: 110 of 112 titles resolve through the map alone.
 
-## M3 - the point of the project
+## M3 - the point of the project (done)
 
 - `internal/tracker`: chain building, the sequential diff, all four event kinds.
 - `internal/digest`: locales, HTML and text rendering, SMTP with the three TLS modes.
@@ -39,9 +39,10 @@ Exit criterion: a fixture library produces the expected email in Mailpit, and a 
 
 ## M4 - shaped for a server
 
-- Dockerfile, compose snippet, image published from CI on a tag.
-- Graceful shutdown, structured logs, a health-check flag for the scheduler.
-- `v0.1.0`.
+- Dockerfile, compose snippet (done).
+- Image published from CI on a tag.
+- Graceful shutdown, structured logs (done), a health-check flag for the scheduler.
+- `v0.1.0` after the first real week of use.
 
 ## M5 - matching quality
 
