@@ -7,7 +7,9 @@ services:
         VERSION: local
     image: shirase:local
     restart: unless-stopped
-    env_file: .env
+    # Not named .env: compose interpolates the project .env and would eat any
+    # "$" in a password. Values from env_file are passed through untouched.
+    env_file: ./secrets.env
     environment:
       TZ: Europe/Moscow
     volumes:
