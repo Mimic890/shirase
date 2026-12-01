@@ -1,11 +1,8 @@
 services:
   shirase:
     container_name: shirase
-    build:
-      context: ./src
-      args:
-        VERSION: local
-    image: shirase:local
+    # Published by CI on every version tag; change the tag to upgrade.
+    image: ghcr.io/mimic890/shirase:0.1.0
     restart: unless-stopped
     environment:
       TZ: Europe/Moscow
