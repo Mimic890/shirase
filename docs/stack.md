@@ -27,11 +27,22 @@ Four modules, on purpose. A service this size should not have more.
 | `go.yaml.in/yaml/v3` | v3.0.6 | config parsing (current home of `yaml.v3`) |
 | `github.com/robfig/cron/v3` | v3.0.1 | schedules from the config file |
 
-Test-only:
+## Test-only
 
 | module | version | role |
 | --- | --- | --- |
 | `github.com/stretchr/testify` | v1.12.1 | assertions; stdlib `testing` for everything else |
+
+## External data
+
+Not a dependency, a data file, but the design leans on it:
+
+| source | size | role |
+| --- | --- | --- |
+| `Fribb/anime-lists` → `anime-list-full.json` | ~7 MB | TMDB/TVDB/AniDB/MAL/AniList ids plus per-numbering season numbers |
+
+Downloaded to `/state`, refreshed monthly, `If-None-Match` honoured. A missing
+copy degrades to title search; a stale copy is still far better than heuristics.
 
 Everything else is the standard library: `net/http` for both clients, `log/slog` for logging, `html/template` for the email, `embed` for templates and translations.
 

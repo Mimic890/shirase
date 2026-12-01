@@ -14,7 +14,8 @@ A large anime library has one chronic problem: you find out about a second seaso
 
 - **Read-only towards Jellyfin.** It never writes, moves, renames or deletes anything. A bug here cannot damage the library.
 - **Target-agnostic delivery.** Plain SMTP with implicit TLS, STARTTLS or no TLS. Any mail server works: stalwart, postfix, a hosted provider, a local catcher for testing. No provider SDK, no API keys for mail.
-- **Sequel-aware.** A finished show has no "next episode". Continuations are found through `SEQUEL` relations, so an *announcement* is an event, not a gap.
+- **Deterministic identification.** TMDB/TVDB ids are resolved through a published id map, not by guessing from titles - which matters when the library is titled in a non-English language. Fuzzy search is only a fallback for titles the map has not caught up with.
+- **Sequel-aware.** A finished show has no "next episode". Continuations are found through the map's season numbers and `SEQUEL` relations, so an *announcement* is an event, not a gap.
 - **Remembers what it told you.** Events are stored before delivery; a failed send retries instead of vanishing, and nothing is reported twice.
 - **One email per period.** HTML plus plain text, readable on a phone.
 

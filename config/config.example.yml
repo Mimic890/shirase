@@ -26,6 +26,13 @@ anilist:
   # Spacing between requests; AniList allows 90 per minute.
   min_interval: 750ms
 
+mapping:
+  # Id map: TMDB/TVDB ids -> AniList ids plus per-numbering season numbers.
+  url: https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json
+  # Re-download interval; a 304 Not Modified costs nothing.
+  refresh: 720h
+  path: /state/anime-list-full.json
+
 database:
   # Cache plus event log. Safe to delete and rebuild.
   path: /state/shirase.db

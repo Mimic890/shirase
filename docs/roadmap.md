@@ -22,10 +22,11 @@ Exit criterion: `make test` green, binary builds statically, config errors reada
 
 - `internal/jellyfin`: series pagination, per-library scans, owned episode counting.
 - `internal/anilist`: GraphQL client, typed media, rate limiting, `Retry-After`.
-- `internal/match`: normalisation, scoring, confidence, ambiguous queue, `match list` and `match set`.
+- id map: download, cache and query `anime-list-full.json` by TMDB and TVDB id.
+- `internal/match`: map resolution first, title scoring as fallback, ambiguous queue, `match list` and `match set`.
 - Media cache in the store with TTL.
 
-Exit criterion: against a real library, every title lands either matched or explicitly ambiguous - nothing silently wrong.
+Exit criterion: against a real library, every title lands either matched or explicitly ambiguous - nothing silently wrong. Current reference point: 110 of 112 titles resolve through the map alone.
 
 ## M3 - the point of the project
 

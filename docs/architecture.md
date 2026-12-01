@@ -32,7 +32,9 @@ A series in Jellyfin, identified by its Jellyfin id. Holds the display name, yea
 
 ### Chain
 
-The ordered list of AniList media entries that make up one Jellyfin series, built by walking `SEQUEL` and `PREQUEL` relations. In anime, "season 2" is usually a different media object, not a `season` field - that is the single most important modelling decision in this project.
+The ordered list of AniList media entries that make up one Jellyfin series. In anime, "season 2" is usually a different media object, not a `season` field - that is the single most important modelling decision in this project.
+
+The chain is built from the id map (all entries sharing the library series' TMDB id, ordered by their season number), extended with `SEQUEL` relations for continuations the map does not know yet.
 
 Each node carries: media id, title, status, episode count, aired count, start date, artwork, site url.
 
@@ -73,13 +75,50 @@ The function takes `[]Node` and an `int`, returns `[]Finding`. No I/O, no clock,
 
 ## Matching
 
-Jellyfin series → AniList media, in order:
+AniList has no lookup by TMDB or TVDB id, and libraries are usually titled in the
+owner's language - so title search is unreliable by construction. Instead the
+service uses a published id map as the bridge:
+
+`anime-list-full.json` (the Fribb list, ~7 MB, community maintained) maps each
+anime to its `anidb`, `mal`, `anilist`, `themoviedb`, `tvdb`, `imdb` and
+`kitsu` ids, **plus the season number** it occupies in the TMDB and TVDB
+numbering: `"season": {"tvdb": 3, "tmdb": 3}`.
+
+Resolution order:
 
 1. **Pinned.** An explicit user decision, stored forever, never re-evaluated.
-2. **Provider id.** If Jellyfin already stores an AniList id.
-3. **Search and score.** Title similarity (normalised: case, punctuation, romanisation folded), year within ±1, episode count within ±1, format. Above the configured threshold the match is accepted; below it the title is stored as *ambiguous* and shown by `shirase match list`.
+2. **TMDB id.** Jellyfin's `ProviderIds.Tmdb` → every map entry with that
+   `themoviedb.tv`. Entries are pre-filtered to serialised types
+   (`TV`, `TV_SHORT`, `ONA`), so a compilation movie attached to the same id is
+   not part of the chain.
+3. **TVDB id.** Same lookup through `tvdb_id`, for libraries identified by TVDB.
+4. **AniList id.** Used directly when Jellyfin already stores one.
+5. **Search and score.** Last resort for titles absent from the map: title
+   similarity, year within ±1, episode count within ±1. Below the threshold the
+   title is stored as *ambiguous* and shown by `shirase match list`.
 
-Never guess silently. A wrong match produces permanently wrong emails, which is worse than a manual confirmation of five entries.
+Steps 2-4 are exact, not heuristics: measured against a real 112-title library,
+110 resolved through TMDB and 109 through TVDB, 45 of them expanding into a
+multi-season chain. The fuzzy path exists for the handful of recent or obscure
+titles the map has not picked up yet.
+
+Never guess silently. A wrong match produces permanently wrong emails, which is
+worse than a manual confirmation of five entries.
+
+## Season alignment
+
+The map states which season of the *library series* each AniList entry occupies.
+That removes the hardest guessing in the whole project: entry order is
+`season.tmdb`, not release date, and an entry without a season number falls back
+to its AniList start date.
+
+Several map entries can share one season - split cours list part 1 and part 2 as
+separate AniList media in the same TMDB season. They are ordered by start date
+and consumed sequentially, so the totals still line up with what is on disk.
+
+Titles the map does not know yet, but AniList does - typically a sequel announced
+this season - are added through `SEQUEL` relations from the last known entry.
+This is the only place where relations are still needed.
 
 ## Mail
 

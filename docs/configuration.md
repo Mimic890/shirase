@@ -38,6 +38,18 @@ The key only needs read access. `shirase` calls `/Items`, `/Shows/{id}/Episodes`
 | `cache_ttl` | `24h` | how long a response is reused from the store |
 | `min_interval` | `750ms` | spacing between requests; AniList allows 90 per minute |
 
+## `mapping`
+
+The id map that turns a Jellyfin TMDB/TVDB id into AniList ids and season numbers.
+
+| key | default | notes |
+| --- | --- | --- |
+| `url` | `https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json` | source file, ~7 MB |
+| `refresh` | `720h` | re-download interval; a `304 Not Modified` costs nothing |
+| `path` | `/state/anime-list-full.json` | local copy, survives restarts |
+
+The map is downloaded on first run and refreshed on schedule. If the download fails the previously stored copy is used; if there is no copy at all, the run degrades to AniList title search and says so in the log.
+
 ## `database`
 
 | key | default | notes |
